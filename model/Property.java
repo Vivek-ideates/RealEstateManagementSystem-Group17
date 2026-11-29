@@ -1,10 +1,10 @@
 package model;
 
-import java.util.Date;
-import java.util.List;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.List;
 
-public class Property {
+public abstract class Property {
     private final String propertyCode;
     private final float area;
     private final int bedrooms;
@@ -12,112 +12,106 @@ public class Property {
     private float listedMonthlyRent;
     private float salePrice;
     private PropertyStatus status;
-    private PropertyOwner owner;
-    private final PropertyType type;
-    private Date ownerSince;
-    private final CityZone zone;
-    private List<RentalAgreement> agreements = new ArrayList<>();
+    private LocalDate ownerSince;
+    private PropertyOwner currentOwner; 
+    private final List<Ownership> previousOwners = new ArrayList<>(); 
+    private final List<RentalAgreement> agreements = new ArrayList<>();
 
-    public Property(String propertyCode, float area, int bedrooms, int bathrooms, float listedMonthlyRent, float salePrice, PropertyStatus status, PropertyOwner owner, PropertyType type, date ownerSince, CityZone zone) {
+    public Property(String propertyCode, float area, int bedrooms, int bathrooms, float listedMonthlyRent, float salePrice, PropertyOwner owner) {
         this.propertyCode = propertyCode;
         this.area = area;
         this.bedrooms = bedrooms;
         this.bathrooms = bathrooms;
         this.listedMonthlyRent = listedMonthlyRent;
         this.salePrice = salePrice;
-        this.status = status;
-        this.owner = owner;
-        this.type = type;
-        this.ownerSince = ownerSince;
-        this.zone = zone;
+        this.currentOwner = owner;
+        this.ownerSince = LocalDate.now();
+        this.status = PropertyStatus.AVAILABLE; 
     }
-
     public String getPropertyCode() {
-        return propertyCode;
+    return propertyCode;
     }
-
     public float getArea() {
-        return area;
-    }
+    return area; }
 
     public float getListedMonthlyRent() {
-        return listedMonthlyRent;
+      return listedMonthlyRent;
     }
 
     public PropertyStatus getStatus() {
-        return status;
+     return status;
     }
 
-    public PropertyType getType() {
-        return type;
+    public void setStatus(PropertyStatus status) {
+     this.status = status;
     }
 
-    public CityZone getZone() {
-        return zone;
-    }
+    public abstract PropertyType getType();
+    public abstract CityZone getZone();
 
     public PropertyOwner getCurrentOwner() {
-        return owner;
+     return currentOwner;
+    }
+    // saves the old owner in the history, then makes newOwner the owner from transferDate
+    public void transferOwnership(PropertyOwner newOwner, LocalDate transferDate) {
+        previousOwners.add(new Ownership(currentOwner, ownerSince, transferDate));
+        currentOwner.removeProperty(this);
+        newOwner.addProperty(this);
+        currentOwner = newOwner;
+        ownerSince = transferDate;
     }
 
-    public List<RentalAgreement> getAgreements() {
-        return agreements;
-    }
-
-    public setStatus(PropertyStatus status) {
-        this.status = status;
-    }
-
-    public transferOwnership(PropertyOwner newOwner, Date transferDate) {
-        this.owner = newOwner;
-        this.ownerSince = transferDate;
-    }
-
-    public addAgreement(RentalAgreement agreement) {
+    public void addAgreement(RentalAgreement agreement) {
         agreements.add(agreement);
     }
-
-    public RentalAgreement getActiveAgreement(Date date) {
-        RentalAgreement currentAgreement;
-        for (i =0; i < agreements.size(); i++) {
-            currentAgreement = apartments.get(i);
-            if (currentAgreement.isActiveOn(date)) {
-                return currentAgreement;
-            }
+    
+    public List<RentalAgreement> getAgreements() {
+        return new ArrayList<>(agreements);
+    }
+    // the agreement that is running on that date, or null if nobody is renting then
+    public RentalAgreement getActiveAgreement(LocalDate date) {
+     for (RentalAgreement agreement : agreements) {
+        if (agreement.isActiveOn(date)) {
+    return agreement;
         }
+        }
+        return null;
     }
 
-    public boolean isFreeBetween(Date startDate, Date endDate) {
-        RentalAgreement currentAgreement;
-        for (i = 0; i < agreements.size(); i++) {
-            currentAgreement = agreements.get(i);
-            if (currentAgreement.overlaps(startDate, endDate)) {
+    // true if no rental agreement overlaps the period, so it can be rented for those dates
+    public boolean isFreeBetween(LocalDate startDate, LocalDate endDate) {
+  for (RentalAgreement agreement : agreements) {
+     if (agreement.overlaps(startDate, endDate)) {
+     return false;
+        }    }
+        return true;}
+
+    //a filter left empty (null, "" or 0) is ignored
+    public boolean matches(PropertyType type, String buildingCode, String zoneCode, int minBedrooms,
+    float minArea, float maxArea, float minRent, float maxRent) {
+        if (type != null && getType() != type) {
+        return false;
+        }
+        if (buildingCode != null && !buildingCode.isEmpty()) {
+            if (!(this instanceof Apartment)
+         || !((Apartment) this).getBuilding().getBuildingCode().equals(buildingCode)) {
                 return false;
-            }
-        }
-        return true;
+            }}
+        if (zoneCode != null && !zoneCode.isEmpty() && !getZone().getZoneCode().equals(zoneCode)) {
+            return false;}
+        if (minBedrooms > 0 && bedrooms < minBedrooms) {
+            return false;}
+        if (minArea > 0 && area < minArea) {
+            return false;
     }
-
-    public boolean matches(PropertyType type, String propertyCode, String zoneCode, int minBedrooms, float minArea, float maxArea, float minRent, float maxRent) {
-        if (this.type != type) {
+        if (maxArea > 0 && area > maxArea) {
             return false;
-        }
-        if (this.propertyCode != propertyCode) {
-            return false;
-        }
-        if (this.zone.getZoneCode() != zoneCode) {
-            return false;
-        }
-        if (this.bedrooms < minBedrooms) {
-            return false;
-        }
-        if (this.area < minArea || this.area > maxArea) {
-            return false;
-        }
-        if (this.listedMonthlyRent < minRent || this.listedMonthlyRent > maxRent) {
-            return false;
-        }
-        return true;
     }
-
-}
+        if (minRent > 0 && listedMonthlyRent < minRent) {
+            return false;
+    }
+        if (maxRent > 0 && listedMonthlyRent > maxRent) {
+            return false;
+     }
+        return true;
+    }}
