@@ -1,29 +1,27 @@
 package model;
 
-import java.util.Date;
+import java.time.LocalDate;
 
 public class RentalAgreement extends Agreement {
     private final Tenant tenant;
-    private final Date startDate;
-    private final Date endDate;
+    private final LocalDate startDate;
+    private final LocalDate endDate;
     private final float agreedMonthlyRent;
-    private final Date terminationDate;
+    private LocalDate terminationDate;  
 
-    public RentalAgreement(String agreementCode, Property property, Tenant tenant, Date startDate, Date endDate, float agreedMonthlyRent, Date terminationDate) {
-        super(agreementCode, property);
-
+    public RentalAgreement(String agreementCode, Property property, Tenant tenant, LocalDate startDate, LocalDate endDate, float agreedMonthlyRent) {super(agreementCode, property);
         this.tenant = tenant;
         this.startDate = startDate;
         this.endDate = endDate;
         this.agreedMonthlyRent = agreedMonthlyRent;
-        this.terminationDate = terminationDate;
+        this.terminationDate = null;
     }
 
-    public Date getEndDate() {
+    public LocalDate getEndDate() {
         return endDate;
     }
 
-    public float agreedMonthlyRent() {
+    public float getAgreedMonthlyRent() {
         return agreedMonthlyRent;
     }
 
@@ -31,24 +29,23 @@ public class RentalAgreement extends Agreement {
         return tenant;
     }
 
-    public terminate(Date terminationDate) {
+    public void terminate(LocalDate terminationDate) {
         this.terminationDate = terminationDate;
     }
 
-    public boolean isActiveOn(Date date) {
-        return date.after(this.startDate) && date.before(this.endDate);
-    }
-
-    public boolean overlaps(Date startDate, Date endDate) {
-        if (startDate.before(this.startDate) && endDate.after(this.startDate)) {
-            return false;
-        } else if (startDate.before(this.endDate) && endDate.after(this.endDate)) {
-            return false;
-        } else if (startDate.after(this.startDate) && endDate.before(this.endDate)){
-            return false;
-        } else {
-            return true;
+    // the day the agreement really ends which the termination date if it was ended early, otherwise the end date
+    private LocalDate getActualEndDate() {
+        if (terminationDate != null && terminationDate.isBefore(endDate)) {
+            return terminationDate;
         }
+        return endDate;
     }
 
-}
+    // true if the tenant is renting on that date (start and end days included)
+    public boolean isActiveOn(LocalDate date) {
+        return !date.isBefore(startDate) && !date.isAfter(getActualEndDate());
+    }
+    // true if this agreement shares at least one day with the given period
+    public boolean overlaps(LocalDate startDate, LocalDate endDate) {
+    return !this.startDate.isAfter(endDate) && !startDate.isAfter(getActualEndDate());
+    }}
