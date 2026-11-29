@@ -18,6 +18,17 @@ public class PropertyStatistics {
         this.minRent = minRent;
         this.maxRent = maxRent;
         this.averageRent = averageRent;
-        // occupancyRate is calculated here in step 2 (rented / total x 100, R7.2)
+
+        // occupancy rate : rented / total x 100, as a percent
+        int total = availableCount + rentedCount;
+        if (total == 0) {
+            this.occupancyRate = 0;   // avoids dividing by zero when there are no properties
+        } else {
+            this.occupancyRate = (float) rentedCount / total * 100;
+        }
+    }
+
+    public float getOccupancyRate() {
+        return occupancyRate;
     }
 }
