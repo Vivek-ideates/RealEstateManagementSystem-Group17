@@ -26,6 +26,11 @@ public class Apartment extends Property {
         return building.getZone();
     }
 
+    // not in the UML yet; Building.isUnitNumberUnique needs it
+    public String getUnitNumber() {
+        return unitNumber;
+    }
+
     public Building getBuilding() {
         return building;
     }
