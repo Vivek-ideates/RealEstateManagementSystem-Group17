@@ -1,23 +1,25 @@
 package model;
 
+import java.util.ArrayList;
 import java.util.List;
-import java.util.arrayList;
 
 public class Tenant extends Person {
-    private List<RentalAgreement> agreements = new ArrayList<>();
-
-    public Tenant(IndentificationType idType, String idNumber, String firstName, String lastName, String mailingAddress, String phoneNumber, PhoneType phoneType, String email, List<RentalAgreement> agreements) {
-        super(idType, idNumber, firstName, lastName, mailingAddress, phoneNumber, phoneType, email);
-
-        this.agreements = agreements;
+    private List<RentalAgreement> agreements;
+    public Tenant(IdentificationType idType, String idNumber, String firstName, String lastName, String mailingAddress, String phoneNumber, PhoneType phoneType, String email) {
+    super(idType, idNumber, firstName, lastName, mailingAddress, phoneNumber, phoneType, email);
+    this.agreements = new ArrayList<>();
     }
 
     public List<RentalAgreement> getAgreements() {
-        return agreements;
-    }
-    
-    public addAgreement(RentalAgreement agreement) {
-        agreements.add(agreement);
+        return new ArrayList<>(agreements);
     }
 
-}
+    public void addAgreement(RentalAgreement agreement) {
+    if (agreement != null && !agreements.contains(agreement)) {
+     agreements.add(agreement);
+        }
+    }
+    @Override
+    public PersonRole getRole() {
+    return PersonRole.TENANT;
+    }}
