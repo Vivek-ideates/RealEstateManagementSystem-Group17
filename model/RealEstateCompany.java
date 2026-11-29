@@ -1,4 +1,4 @@
-package Model;
+package model;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,5 +26,17 @@ public class RealEstateCompany {
         this.properties = new ArrayList<>();
         this.people = new ArrayList<>();
         this.agreements = new ArrayList<>();
+    }
+
+    // suggested monthly rent: the zone's reference rent per square metre x the property's area
+    public float getSuggestedRent(Property property) {
+        CityZone zone = property.getZone();
+        return zone.getReferenceRentPerSqm() * property.getArea();
+    }
+
+    // the company's monthly cut for managing a rental based on the property's zone
+    public float calculateManagementAmount(Property property, float agreedMonthlyRent) {
+        CityZone zone = property.getZone();
+        return agreedMonthlyRent * zone.getCommissionPercentage() / 100;
     }
 }
