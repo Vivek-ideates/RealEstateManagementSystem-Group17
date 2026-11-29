@@ -16,5 +16,15 @@ public class House extends Property {
         this.city = city;
         this.totalGarages = totalGarages;
     }
-}
 
+    @Override
+    public PropertyType getType() {
+        return PropertyType.HOUSE;
+    }
+
+    // unlike an apartment, a house stores its own zone directly
+    @Override
+    public CityZone getZone() {
+        return zone;
+    }
+}

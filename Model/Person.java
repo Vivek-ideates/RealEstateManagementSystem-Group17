@@ -22,4 +22,20 @@ public abstract class Person {
         this.phoneType = phoneType;
         this.email = email;
     }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public String getFullName() {
+        return firstName + " " + lastName;
+    }
+
+    // it is used to stop the same person being registered twice (same ID type and number)
+    public boolean hasSameIdentification(IdentificationType idType, String idNumber) {
+        return this.idType == idType && this.idNumber.equals(idNumber);
+    }
+
+    // each subclass says what kind of person it is (owner, tenant, ...)
+    public abstract PersonRole getRole();
 }
