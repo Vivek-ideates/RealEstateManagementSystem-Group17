@@ -28,7 +28,31 @@ public class PropertyStatistics {
         }
     }
 
+    public String getScope() {
+        return scope;
+    }
+
+    public int getAvailableCount() {
+        return availableCount;
+    }
+
+    public int getRentedCount() {
+        return rentedCount;
+    }
+
     public float getOccupancyRate() {
         return occupancyRate;
+    }
+
+    public float getMinRent() {
+        return minRent;
+    }
+
+    public float getMaxRent() {
+        return maxRent;
+    }
+
+    public float getAverageRent() {
+        return averageRent;
     }
 }

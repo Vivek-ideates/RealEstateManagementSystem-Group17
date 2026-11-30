@@ -1,5 +1,6 @@
 package model;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -213,4 +214,120 @@ public class RealEstateCompany {
         CityZone zone = property.getZone();
         return agreedMonthlyRent * zone.getCommissionPercentage() / 100;
     }
+
+    // rental stuff
+
+    public List<RentalAgreement> getAgreementsOf(Property property) {
+      return property.getAgreements();
+    }
+
+    public boolean isPropertyFree(Property property, LocalDate startDate, LocalDate endDate) {
+        return property.isFreeBetween(startDate, endDate);}
+
+    // check isPropertyFree first. the code is just AG + a number
+    public RentalAgreement addRentalAgreement(Property property, Tenant tenant, LocalDate startDate, LocalDate endDate, float agreedMonthlyRent) {
+        String agreementCode = "AG" + (agreements.size() + 1);
+      RentalAgreement agreement = new RentalAgreement(agreementCode, property, tenant, startDate, endDate, agreedMonthlyRent);
+        agreements.add(agreement);
+        property.addAgreement(agreement);
+         tenant.addAgreement(agreement);
+        property.setStatus(PropertyStatus.RENTED);
+        return agreement;
+    }
+
+    // if nobody is renting it anymore after this, its available again
+    public void terminateAgreement(RentalAgreement agreement, LocalDate terminationDate) {
+        agreement.terminate(terminationDate);
+        Property property = agreement.getProperty();
+      if (property.getActiveAgreement(LocalDate.now()) == null) {
+          property.setStatus(PropertyStatus.AVAILABLE);
+        }}
+
+    // today if its free right now, otherwise the day after the current rental ends
+    public LocalDate getAvailableFrom(Property property) {
+        RentalAgreement active = property.getActiveAgreement(LocalDate.now());
+        if (active == null) {
+         return LocalDate.now();
+        }
+        return active.getEndDate().plusDays(1);
+    }
+
+    // positive = listed rent is higher than suggested, negative = lower
+    public float getRentDifference(Property property) {
+        return property.getListedMonthlyRent() - getSuggestedRent(property);
+    }
+
+    // sale stuff
+
+    // cant sell it while someone is renting it
+    public boolean isAvailableForSale(Property property) {
+      return property.getActiveAgreement(LocalDate.now()) == null;}
+
+    // [0] = commission for the company, [1] = what the seller gets
+    private float[] calculateSaleAmounts(float agreedSalePrice, float commissionPercentage) {
+        float commission = agreedSalePrice * commissionPercentage / 100;
+       return new float[] {commission, agreedSalePrice - commission};
+    }
+
+    // so the user can see the numbers before confirming the sale
+    public float[] previewSale(float agreedSalePrice, float commissionPercentage) {
+        return calculateSaleAmounts(agreedSalePrice, commissionPercentage);
+    }
+
+    // check isAvailableForSale first. seller is whoever owns it right now
+    public SaleAgreement addSaleAgreement(Property property, PropertyOwner buyer, LocalDate saleDate, float agreedSalePrice, float commissionPercentage, String deedTransferNumber) {
+        PropertyOwner seller = property.getCurrentOwner();
+        String agreementCode = "AG" + (agreements.size() + 1);
+        SaleAgreement sale = new SaleAgreement(agreementCode, property, seller, buyer, saleDate, agreedSalePrice, commissionPercentage, deedTransferNumber);
+      agreements.add(sale);
+        changeOwner(property, buyer, saleDate);
+        return sale;}
+
+    public void changeOwner(Property property, PropertyOwner newOwner, LocalDate transferDate) {
+         property.transferOwnership(newOwner, transferDate);
+    }
+
+    // statistics stuff
+
+    // one for each building and then one for everything together at the end
+    public List<PropertyStatistics> computeStatistics() {
+        List<PropertyStatistics> statistics = new ArrayList<>();
+        for (Building building : buildings) {
+          float[] rents = building.getRentStatistics();
+            statistics.add(new PropertyStatistics(building.getBuildingCode(), building.countByStatus(PropertyStatus.AVAILABLE), building.countByStatus(PropertyStatus.RENTED), rents[0], rents[1], rents[2]));
+        }
+
+        int available = 0;
+        int rented = 0;
+        float min = 0;
+         float max = 0;
+        float total = 0;
+        for (Property property : properties) {
+            if (property.getStatus() == PropertyStatus.AVAILABLE) available++;
+            if (property.getStatus() == PropertyStatus.RENTED) rented++;
+          float rent = property.getListedMonthlyRent();
+            if (total == 0 || rent < min) min = rent;
+            if (rent > max) max = rent;
+            total += rent;
+        }
+        float average = 0;
+        if (!properties.isEmpty()) {
+            average = total / properties.size();}
+        statistics.add(new PropertyStatistics("All properties", available, rented, min, max, average));
+        return statistics;
+    }
+
+    // [0] = total rent coming in from the rented apartments right now, [1] = how much of that the company gets
+    public float[] calculateBuildingAmounts(Building building) {
+        float totalRent = 0;
+        float managementTotal = 0;
+        for (Apartment apartment : building.getApartments()) {
+          RentalAgreement active = apartment.getActiveAgreement(LocalDate.now());
+            if (active != null) {
+                totalRent += active.getAgreedMonthlyRent();
+                managementTotal += calculateManagementAmount(apartment, active.getAgreedMonthlyRent());
+            }}
+        return new float[] {totalRent, managementTotal};
+    }
+
 }
