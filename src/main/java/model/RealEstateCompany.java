@@ -449,8 +449,15 @@ public class RealEstateCompany {
         if (property.isSold()) {
             throw new IllegalArgumentException("This property has already been sold.");
         }
-        if (property.hasCurrentOrFutureRental(LocalDate.now())) {
-            throw new IllegalArgumentException("This property is rented, so it cant be sold.");
+        if (saleDate == null) {
+            throw new IllegalArgumentException("Sale date is needed.");
+        }
+        // only blocked if a rental is still going on (or starts) on/after the sale date
+        for (RentalAgreement rental : property.getAgreements()) {
+            if (!rental.isFinishedBy(saleDate)) {
+                throw new IllegalArgumentException("This property is rented until " + rental.getEndDate()
+                        + " (" + rental.getAgreementCode() + "), so it cant be sold on " + saleDate + ".");
+            }
         }
         if (seller == null || seller != property.getCurrentOwner()) {
             throw new IllegalArgumentException("The seller isnt the owner of this property.");
@@ -460,9 +467,6 @@ public class RealEstateCompany {
         }
         if (buyer == seller) {
             throw new IllegalArgumentException("The buyer is already the owner.");
-        }
-        if (saleDate == null) {
-            throw new IllegalArgumentException("Sale date is needed.");
         }
         if (deedTransferNumber == null || deedTransferNumber.isBlank()) {
             throw new IllegalArgumentException("Deed transfer number cant be empty.");
