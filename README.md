@@ -17,7 +17,7 @@ SENG 265 A01 Assignment 3 — Group 17
 
 2. **Go to the project folder** 
    ```bash
-   cd ~/Desktop/RealEstateManagementSystem-Group17
+   cd ~/RealEstateManagementSystem-Group17
    ```
 
 3. **Go to the code folder.** Type this and press Enter:
