@@ -27,4 +27,16 @@ public class House extends Property {
     public CityZone getZone() {
         return zone;
     }
+
+    public String getStreetAddress() {
+        return streetAddress;
+    }
+
+    public String getCity() {
+        return city;
+    }
+
+    public int getTotalGarages() {
+        return totalGarages;
+    }
 }

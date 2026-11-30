@@ -29,6 +29,19 @@ public class RealEstateCompany {
         this.agreements = new ArrayList<>();
     }
 
+    // for displaying everything in the cli (copies so the cli cant change our lists)
+    public List<Property> getProperties() {
+        return new ArrayList<>(properties);
+    }
+
+    public List<Person> getPeople() {
+        return new ArrayList<>(people);
+    }
+
+    public List<Agreement> getAgreements() {
+        return new ArrayList<>(agreements);
+    }
+
 
     // giving back a copy so nobody messes with the real list
     public List<CityZone> getZones() {
@@ -137,6 +150,15 @@ public class RealEstateCompany {
 
     // only looks at available ones, the filters are handled by matches() in Property
     public List<Property> searchAvailableProperties(PropertyType type, String buildingCode, String zoneCode, int minBedrooms, float minArea, float maxArea, float minRent, float maxRent) {
+        // 0 means no filter, so only compare min and max when both are set
+        if (minBedrooms < 0 || minArea < 0 || maxArea < 0 || minRent < 0 || maxRent < 0) {
+            throw new IllegalArgumentException("Filters cant be negative.");
+        }
+        if (maxArea > 0 && minArea > maxArea) {
+            throw new IllegalArgumentException("Minimum area cant be greater than maximum area.");}
+        if (maxRent > 0 && minRent > maxRent) {
+            throw new IllegalArgumentException("Minimum rent cant be greater than maximum rent.");
+        }
         List<Property> results = new ArrayList<>();
         for (Property property : properties) {
             if (property.getStatus() == PropertyStatus.AVAILABLE && property.matches(type, buildingCode, zoneCode, minBedrooms, minArea, maxArea, minRent, maxRent)) {
@@ -183,6 +205,33 @@ public class RealEstateCompany {
         return null;}
 
     // part of the last name is enough, not case sensitive
+    // owner or tenant, null if nobody has this ID
+    public Person findClient(IdentificationType idType, String idNumber) {
+        for (Person person : people) {
+            if (person.hasSameIdentification(idType, idNumber)) {
+                return person;
+            }
+        }
+        return null;
+    }
+
+    // cant delete an owner who still owns something, or a tenant with a rental thats not over yet
+    public void removeClient(Person person) {
+        if (!people.contains(person)) {
+            throw new IllegalArgumentException("That client isnt registered.");
+        }
+        if (person instanceof PropertyOwner && !((PropertyOwner) person).getOwnedProperties().isEmpty()) {
+            throw new IllegalArgumentException("This owner still owns properties, so they cant be deleted.");
+        }
+        if (person instanceof Tenant) {
+            for (RentalAgreement agreement : ((Tenant) person).getAgreements()) {
+                if (!agreement.isFinishedBy(LocalDate.now())) {
+                    throw new IllegalArgumentException("This tenant has a rental agreement that isnt over yet, so they cant be deleted.");}
+            }
+        }
+        people.remove(person);
+    }
+
     public List<PropertyOwner> searchOwners(String lastName) {
         List<PropertyOwner> results = new ArrayList<>();
  for (Person person : people) {
@@ -205,6 +254,9 @@ public class RealEstateCompany {
     // suggested monthly rent: the zone's reference rent per square metre x the property's area
     public float getSuggestedRent(Property property) {
         CityZone zone = property.getZone();
+        if (zone.getReferenceRentPerSqm() <= 0) {
+            throw new IllegalArgumentException("Zone " + zone.getZoneCode() + " has no reference rent, cant estimate the rent.");
+        }
         return zone.getReferenceRentPerSqm() * property.getArea();
     }
 
@@ -212,7 +264,17 @@ public class RealEstateCompany {
     // the company's monthly cut for managing a rental based on the property's zone
     public float calculateManagementAmount(Property property, float agreedMonthlyRent) {
         CityZone zone = property.getZone();
+        if (zone.getCommissionPercentage() <= 0) {
+            throw new IllegalArgumentException("Zone " + zone.getZoneCode() + " has no commission rate, cant estimate the management amount.");}
+        if (agreedMonthlyRent <= 0) {
+            throw new IllegalArgumentException("Monthly rent has to be more than 0.");
+        }
         return agreedMonthlyRent * zone.getCommissionPercentage() / 100;
+    }
+
+    // what the owner actually gets each month after the company takes its cut
+    public float calculateOwnerNetAmount(Property property, float agreedMonthlyRent) {
+        return agreedMonthlyRent - calculateManagementAmount(property, agreedMonthlyRent);
     }
 
     // rental stuff

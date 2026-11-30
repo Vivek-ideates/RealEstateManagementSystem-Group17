@@ -33,4 +33,28 @@ public class SaleAgreement extends Agreement {
     public float calculateSellerNet() {
         return agreedSalePrice - calculateCommission();
     }
+
+    public LocalDate getSaleDate() {
+        return saleDate;
+    }
+
+    public float getAgreedSalePrice() {
+        return agreedSalePrice;
+    }
+
+    public float getCommissionPercentage() {
+        return commissionPercentage;
+    }
+
+    public String getDeedTransferNumber() {
+        return deedTransferNumber;
+    }
+
+    public PropertyOwner getSeller() {
+        return seller;
+    }
+
+    public PropertyOwner getBuyer() {
+        return buyer;
+    }
 }

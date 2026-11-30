@@ -114,4 +114,21 @@ public abstract class Property {
             return false;
      }
         return true;
-    }}
+    }
+
+    public int getBedrooms() {
+        return bedrooms;
+    }
+
+    public int getBathrooms() {
+        return bathrooms;
+    }
+
+    public float getSalePrice() {
+        return salePrice;
+    }
+
+    public LocalDate getOwnerSince() {
+        return ownerSince;
+    }
+}

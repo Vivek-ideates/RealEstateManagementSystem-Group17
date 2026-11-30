@@ -34,4 +34,8 @@ public class Apartment extends Property {
     public Building getBuilding() {
         return building;
     }
+
+    public int getFloor() {
+        return floor;
+    }
 }

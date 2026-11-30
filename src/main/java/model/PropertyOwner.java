@@ -37,4 +37,12 @@ public class PropertyOwner extends Person {
     public PersonRole getRole() {
         return PersonRole.OWNER;
     }
+
+    public String getBankAccount() {
+        return bankAccount;
+    }
+
+    public void setBankAccount(String bankAccount) {
+        this.bankAccount = checkNotBlank(bankAccount, "Bank account");
+    }
 }

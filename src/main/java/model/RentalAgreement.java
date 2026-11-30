@@ -48,4 +48,14 @@ public class RentalAgreement extends Agreement {
     // true if this agreement shares at least one day with the given period
     public boolean overlaps(LocalDate startDate, LocalDate endDate) {
     return !this.startDate.isAfter(endDate) && !startDate.isAfter(getActualEndDate());
-    }}
+    }
+
+    public LocalDate getStartDate() {
+        return startDate;
+    }
+
+    // true if the agreement is over by that date (uses the termination date if it was ended early)
+    public boolean isFinishedBy(LocalDate date) {
+        return date.isAfter(getActualEndDate());
+    }
+}

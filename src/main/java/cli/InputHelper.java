@@ -93,4 +93,33 @@ public class InputHelper implements AutoCloseable {
     public void close() {
         scanner.close();
     }
+
+    // blank returns 0, used for optional search filters
+    public double readOptionalDouble(String prompt) {
+        while (true) {
+            String value = readLine(prompt).trim();
+            if (value.isEmpty()) {
+                return 0;
+            }
+            try {
+                return Double.parseDouble(value);
+            } catch (NumberFormatException ex) {
+                System.out.println("Please enter a number, or leave it blank.");
+            }
+        }
+    }
+
+    public int readOptionalInt(String prompt) {
+        while (true) {
+            String value = readLine(prompt).trim();
+            if (value.isEmpty()) {
+                return 0;
+            }
+            try {
+                return Integer.parseInt(value);
+            } catch (NumberFormatException ex) {
+                System.out.println("Please enter a whole number, or leave it blank.");
+            }
+        }
+    }
 }
