@@ -13,14 +13,18 @@ public abstract class Person {
 
     public Person(IdentificationType idType, String idNumber, String firstName, String lastName,
                   String mailingAddress, String phoneNumber, PhoneType phoneType, String email) {
+        if (idType == null) {
+            throw new IllegalArgumentException("ID type cant be empty.");
+        }
         this.idType = idType;
-        this.idNumber = idNumber;
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.mailingAddress = mailingAddress;
-        this.phoneNumber = phoneNumber;
-        this.phoneType = phoneType;
-        this.email = email;
+        this.idNumber = checkNotBlank(idNumber, "ID number");
+        // same checks as when modifying a client, so registering cant skip them
+        setFirstName(firstName);
+        setLastName(lastName);
+        setMailingAddress(mailingAddress);
+        setPhoneNumber(phoneNumber);
+        setPhoneType(phoneType);
+        setEmail(email);
     }
 
     public String getLastName() {
@@ -69,19 +73,19 @@ public abstract class Person {
 
     // setters for modifying a client (FR-08). they check the value first so bad input changes nothing
 
-    public void setFirstName(String firstName) {
+    public final void setFirstName(String firstName) {
         this.firstName = checkNotBlank(firstName, "First name");
     }
 
-    public void setLastName(String lastName) {
+    public final void setLastName(String lastName) {
         this.lastName = checkNotBlank(lastName, "Last name");
     }
 
-    public void setMailingAddress(String mailingAddress) {
+    public final void setMailingAddress(String mailingAddress) {
         this.mailingAddress = checkNotBlank(mailingAddress, "Mailing address");
     }
 
-    public void setPhoneNumber(String phoneNumber) {
+    public final void setPhoneNumber(String phoneNumber) {
         String phone = checkNotBlank(phoneNumber, "Phone number");
         if (!phone.matches("[0-9 +()-]{7,}")) {
             throw new IllegalArgumentException("Phone number can only have digits, spaces, +, - and brackets (at least 7 characters).");
@@ -89,14 +93,14 @@ public abstract class Person {
         this.phoneNumber = phone;
     }
 
-    public void setPhoneType(PhoneType phoneType) {
+    public final void setPhoneType(PhoneType phoneType) {
         if (phoneType == null) {
             throw new IllegalArgumentException("Phone type cant be empty.");
         }
         this.phoneType = phoneType;
     }
 
-    public void setEmail(String email) {
+    public final void setEmail(String email) {
         String value = checkNotBlank(email, "Email");
         if (!value.matches("[^@\\s]+@[^@\\s]+\\.[^@\\s]+")) {
             throw new IllegalArgumentException("Email has to look like name@example.com.");
@@ -104,7 +108,7 @@ public abstract class Person {
         this.email = value;
     }
 
-    protected String checkNotBlank(String value, String fieldName) {
+    protected static String checkNotBlank(String value, String fieldName) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(fieldName + " cant be empty.");
         }

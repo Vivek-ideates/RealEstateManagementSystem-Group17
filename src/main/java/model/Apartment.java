@@ -10,8 +10,15 @@ public class Apartment extends Property {
                      float area, int bedrooms, int bathrooms,
                      float listedMonthlyRent, float salePrice, PropertyOwner owner) {
         super(propertyCode, area, bedrooms, bathrooms, listedMonthlyRent, salePrice, owner);
+        if (building == null) {
+            throw new IllegalArgumentException("An apartment has to be in a building.");
+        }
+        if (unitNumber == null || unitNumber.isBlank()) {
+            throw new IllegalArgumentException("Unit number cant be empty.");
+        }
+        checkNotNegative(floor, "Floor");
         this.building = building;
-        this.unitNumber = unitNumber;
+        this.unitNumber = unitNumber.trim();
         this.floor = floor;
     }
 
@@ -37,5 +44,22 @@ public class Apartment extends Property {
 
     public int getFloor() {
         return floor;
+    }
+
+    public void setUnitNumber(String unitNumber) {
+        checkCanBeChanged();
+        if (unitNumber == null || unitNumber.isBlank()) {
+            throw new IllegalArgumentException("Unit number cant be empty.");
+        }
+        if (!unitNumber.trim().equals(this.unitNumber) && !building.isUnitNumberUnique(unitNumber.trim())) {
+            throw new IllegalArgumentException("Unit " + unitNumber.trim() + " is already used in this building.");
+        }
+        this.unitNumber = unitNumber.trim();
+    }
+
+    public void setFloor(int floor) {
+        checkCanBeChanged();
+        checkNotNegative(floor, "Floor");
+        this.floor = floor;
     }
 }

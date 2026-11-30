@@ -1,5 +1,7 @@
 package cli;
 
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import java.util.Scanner;
 
 /**
@@ -74,16 +76,12 @@ public class InputHelper implements AutoCloseable {
         }
     }
 
-    public Date readDate(String message) {
-        SimpleDateFormat formatter = new SimpleDateFormat("yyyy-MM-dd");
-        formatter.setLenient(false);
-
+    public LocalDate readDate(String message) {
         while (true) {
             String value = readNonBlank(message);
-
             try {
-                return formatter.parse(value);
-            } catch (ParseException ex) {
+                return LocalDate.parse(value);
+            } catch (DateTimeParseException ex) {
                 System.out.println("Invalid date. Please use YYYY-MM-DD.");
             }
         }

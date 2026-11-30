@@ -91,4 +91,13 @@ public class Building {
             if (rent < minRent) minRent = rent;
             if (rent > maxRent) maxRent = rent;
         } return new float[] {minRent, maxRent, allRents / apartments.size()};
-    }}
+    }
+
+    public int getNumberOfFloors() {
+        return numberOfFloors;
+    }
+
+    public void removeApartment(Apartment apartment) {
+        apartments.remove(apartment);
+    }
+}

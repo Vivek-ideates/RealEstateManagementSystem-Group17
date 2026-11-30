@@ -12,7 +12,7 @@ public class PropertyOwner extends Person {
                          String mailingAddress, String phoneNumber, PhoneType phoneType, String email,
                          String bankAccount) {
         super(idType, idNumber, firstName, lastName, mailingAddress, phoneNumber, phoneType, email);
-        this.bankAccount = bankAccount;
+        setBankAccount(bankAccount);
         this.ownedProperties = new ArrayList<>();
     }
 
@@ -42,7 +42,7 @@ public class PropertyOwner extends Person {
         return bankAccount;
     }
 
-    public void setBankAccount(String bankAccount) {
+    public final void setBankAccount(String bankAccount) {
         this.bankAccount = checkNotBlank(bankAccount, "Bank account");
     }
 }

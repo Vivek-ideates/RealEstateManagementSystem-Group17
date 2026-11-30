@@ -6,9 +6,9 @@ import java.util.List;
 
 public abstract class Property {
     private final String propertyCode;
-    private final float area;
-    private final int bedrooms;
-    private final int bathrooms;
+    private float area;
+    private int bedrooms;
+    private int bathrooms;
     private float listedMonthlyRent;
     private float salePrice;
     private PropertyStatus status;
@@ -18,7 +18,18 @@ public abstract class Property {
     private final List<RentalAgreement> agreements = new ArrayList<>();
 
     public Property(String propertyCode, float area, int bedrooms, int bathrooms, float listedMonthlyRent, float salePrice, PropertyOwner owner) {
-        this.propertyCode = propertyCode;
+        if (propertyCode == null || propertyCode.isBlank()) {
+            throw new IllegalArgumentException("Property code cant be empty.");
+        }
+        if (owner == null) {
+            throw new IllegalArgumentException("A property needs a registered owner.");
+        }
+        checkArea(area);
+        checkNotNegative(bedrooms, "Bedrooms");
+        checkNotNegative(bathrooms, "Bathrooms");
+        checkNotNegative(listedMonthlyRent, "Listed monthly rent");
+        checkNotNegative(salePrice, "Sale price");
+        this.propertyCode = propertyCode.trim();
         this.area = area;
         this.bedrooms = bedrooms;
         this.bathrooms = bathrooms;
@@ -130,5 +141,71 @@ public abstract class Property {
 
     public LocalDate getOwnerSince() {
         return ownerSince;
+    }
+
+    public boolean isSold() {
+        return status == PropertyStatus.SOLD;
+    }
+
+    // true if someone is renting it now, or has a rental that starts later
+    public boolean hasCurrentOrFutureRental(LocalDate today) {
+        for (RentalAgreement agreement : agreements) {
+            if (!agreement.isFinishedBy(today)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // FR-09: a sold or rented property cant be changed
+    protected void checkCanBeChanged() {
+        if (isSold()) {
+            throw new IllegalArgumentException("This property has been sold, so it cant be changed.");
+        }
+        if (hasCurrentOrFutureRental(LocalDate.now())) {
+            throw new IllegalArgumentException("This property is rented, so it cant be changed.");
+        }
+    }
+
+    public void setArea(float area) {
+        checkCanBeChanged();
+        checkArea(area);
+        this.area = area;
+    }
+
+    public void setBedrooms(int bedrooms) {
+        checkCanBeChanged();
+        checkNotNegative(bedrooms, "Bedrooms");
+        this.bedrooms = bedrooms;
+    }
+
+    public void setBathrooms(int bathrooms) {
+        checkCanBeChanged();
+        checkNotNegative(bathrooms, "Bathrooms");
+        this.bathrooms = bathrooms;
+    }
+
+    public void setListedMonthlyRent(float listedMonthlyRent) {
+        checkCanBeChanged();
+        checkNotNegative(listedMonthlyRent, "Listed monthly rent");
+        this.listedMonthlyRent = listedMonthlyRent;
+    }
+
+    public void setSalePrice(float salePrice) {
+        checkCanBeChanged();
+        checkNotNegative(salePrice, "Sale price");
+        this.salePrice = salePrice;
+    }
+
+    private static void checkArea(float area) {
+        if (area <= 0) {
+            throw new IllegalArgumentException("Area has to be more than 0.");
+        }
+    }
+
+    protected static void checkNotNegative(double value, String fieldName) {
+        if (value < 0) {
+            throw new IllegalArgumentException(fieldName + " cant be negative.");
+        }
     }
 }

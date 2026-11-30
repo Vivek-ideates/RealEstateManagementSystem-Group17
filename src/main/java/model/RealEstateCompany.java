@@ -59,6 +59,11 @@ public class RealEstateCompany {
     }
 
     public CityZone addZone(String zoneCode, String name, float referenceRentPerSqm, float commissionPercentage) {
+        if (zoneCode == null || zoneCode.isBlank() || findZone(zoneCode) != null) {
+            throw new IllegalArgumentException("Zone code is empty or already used.");
+        }
+        if (referenceRentPerSqm < 0 || commissionPercentage < 0 || commissionPercentage > 100) {
+            throw new IllegalArgumentException("Zone rates cant be negative (and commission cant be over 100%).");}
         CityZone zone = new CityZone(zoneCode, name, referenceRentPerSqm, commissionPercentage);
         zones.add(zone);
         return zone;
@@ -83,6 +88,15 @@ public class RealEstateCompany {
 
     // make the building and add it to the list (check the code is unique first)
     public Building addBuilding(String buildingCode, String name, String streetAddress, String city, CityZone zone, int numberOfFloors, int numberOfApartments, int yearOfConstruction) {
+        if (buildingCode == null || buildingCode.isBlank() || !isBuildingCodeUnique(buildingCode)) {
+            throw new IllegalArgumentException("Building code is empty or already used.");
+        }
+        if (zone == null || !zones.contains(zone)) {
+            throw new IllegalArgumentException("That zone doesnt exist.");
+        }
+        if (numberOfFloors <= 0 || numberOfApartments <= 0) {
+            throw new IllegalArgumentException("A building needs at least 1 floor and 1 apartment.");
+        }
         Building building = new Building(buildingCode, name, streetAddress, city, zone, numberOfFloors, numberOfApartments, yearOfConstruction);
         buildings.add(building);
         return building;
@@ -119,6 +133,18 @@ public class RealEstateCompany {
 
     // adds it to the building, company and owner lists (check the 3 methods above first)
     public Apartment addApartment(Building building, String propertyCode, String unitNumber, int floor, float area, int bedrooms, int bathrooms, float listedMonthlyRent, float salePrice, PropertyOwner owner) {
+        if (building == null || !buildings.contains(building)) {
+            throw new IllegalArgumentException("That building doesnt exist.");
+        }
+        checkNewProperty(propertyCode, owner);
+        if (!building.hasRoomForApartment()) {
+            throw new IllegalArgumentException("Building " + building.getBuildingCode() + " is full.");
+        }
+        if (unitNumber == null || !building.isUnitNumberUnique(unitNumber.trim())) {
+            throw new IllegalArgumentException("Unit " + unitNumber + " already exists in this building.");
+        }
+        if (floor > building.getNumberOfFloors()) {
+            throw new IllegalArgumentException("This building only has " + building.getNumberOfFloors() + " floors.");}
         Apartment apartment = new Apartment(building, propertyCode, unitNumber, floor, area, bedrooms, bathrooms, listedMonthlyRent, salePrice, owner);
         building.addApartment(apartment);
         properties.add(apartment);
@@ -127,10 +153,35 @@ public class RealEstateCompany {
     }
 
     public House addHouse(CityZone zone, String propertyCode, String streetAddress, String city, float area, int bedrooms, int bathrooms, int totalGarages, float listedMonthlyRent, float salePrice, PropertyOwner owner) {
+        if (zone == null || !zones.contains(zone)) {
+            throw new IllegalArgumentException("That zone doesnt exist.");
+        }
+        checkNewProperty(propertyCode, owner);
+        // no two houses at the same address
+        for (Property property : properties) {
+            if (property instanceof House && streetAddress != null && city != null
+                    && ((House) property).getStreetAddress().equalsIgnoreCase(streetAddress.trim())
+                    && ((House) property).getCity().equalsIgnoreCase(city.trim())) {
+                throw new IllegalArgumentException("There is already a house at " + streetAddress.trim() + ", " + city.trim() + ".");
+            }
+        }
         House house = new House(zone, propertyCode, streetAddress, city, area, bedrooms, bathrooms, totalGarages, listedMonthlyRent, salePrice, owner);
         properties.add(house);
         owner.addProperty(house);
         return house;
+    }
+
+    // checks that apartments and houses both need
+    private void checkNewProperty(String propertyCode, PropertyOwner owner) {
+        if (propertyCode == null || propertyCode.isBlank()) {
+            throw new IllegalArgumentException("Property code cant be empty.");
+        }
+        if (!isPropertyCodeUnique(propertyCode.trim())) {
+            throw new IllegalArgumentException("Property code " + propertyCode.trim() + " is already used.");
+        }
+        if (owner == null || !people.contains(owner)) {
+            throw new IllegalArgumentException("That owner isnt registered.");
+        }
     }
 
     // property stuff
@@ -142,6 +193,24 @@ public class RealEstateCompany {
             }
         }
         return null;
+    }
+
+    // cant delete a property thats sold or rented
+    public void removeProperty(Property property) {
+        if (property == null || !properties.contains(property)) {
+            throw new IllegalArgumentException("That property isnt registered.");
+        }
+        if (property.isSold()) {
+            throw new IllegalArgumentException("This property has been sold, so it cant be deleted.");
+        }
+        if (property.hasCurrentOrFutureRental(LocalDate.now())) {
+            throw new IllegalArgumentException("This property is rented, so it cant be deleted.");
+        }
+        properties.remove(property);
+        property.getCurrentOwner().removeProperty(property);
+        if (property instanceof Apartment) {
+            ((Apartment) property).getBuilding().removeApartment((Apartment) property);
+        }
     }
 
     public PropertyOwner getCurrentOwner(Property property) {
@@ -184,6 +253,7 @@ public class RealEstateCompany {
     }
 
     public PropertyOwner addOwner(IdentificationType idType, String idNumber, String firstName, String lastName, String mailingAddress, String phoneNumber, PhoneType phoneType, String email, String bankAccount) {
+        checkNewID(idType, idNumber);
         PropertyOwner owner = new PropertyOwner(idType, idNumber, firstName, lastName, mailingAddress,
                 phoneNumber, phoneType, email, bankAccount);
         people.add(owner);
@@ -191,9 +261,16 @@ public class RealEstateCompany {
     }
 
     public Tenant addTenant(IdentificationType idType, String idNumber, String firstName, String lastName, String mailingAddress, String phoneNumber, PhoneType phoneType, String email) {
+        checkNewID(idType, idNumber);
         Tenant tenant = new Tenant(idType, idNumber, firstName, lastName, mailingAddress, phoneNumber, phoneType, email);
         people.add(tenant);
         return tenant;
+    }
+
+    private void checkNewID(IdentificationType idType, String idNumber) {
+        if (idNumber != null && !isPersonIDUnique(idType, idNumber.trim())) {
+            throw new IllegalArgumentException("Someone with " + idType + " " + idNumber.trim() + " is already registered.");
+        }
     }
 
     public PropertyOwner findOwner(IdentificationType idType, String idNumber) {
@@ -286,14 +363,37 @@ public class RealEstateCompany {
     public boolean isPropertyFree(Property property, LocalDate startDate, LocalDate endDate) {
         return property.isFreeBetween(startDate, endDate);}
 
-    // check isPropertyFree first. the code is just AG + a number
+    // checks everything first, so if anything is wrong nothing changes. the code is just AG + a number
     public RentalAgreement addRentalAgreement(Property property, Tenant tenant, LocalDate startDate, LocalDate endDate, float agreedMonthlyRent) {
+        if (property == null || !properties.contains(property)) {
+            throw new IllegalArgumentException("That property isnt registered.");
+        }
+        if (tenant == null || !people.contains(tenant)) {
+            throw new IllegalArgumentException("That tenant isnt registered.");
+        }
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Start and end date are needed.");
+        }
+        if (!endDate.isAfter(startDate)) {
+            throw new IllegalArgumentException("End date has to be after the start date.");
+        }
+        if (property.isSold()) {
+            throw new IllegalArgumentException("This property has been sold, so it cant be rented.");
+        }
+        if (!property.isFreeBetween(startDate, endDate)) {
+            throw new IllegalArgumentException("This property is already rented for some of those dates.");
+        }
+        if (agreedMonthlyRent <= 0) {
+            throw new IllegalArgumentException("Monthly rent has to be more than 0.");}
         String agreementCode = "AG" + (agreements.size() + 1);
       RentalAgreement agreement = new RentalAgreement(agreementCode, property, tenant, startDate, endDate, agreedMonthlyRent);
         agreements.add(agreement);
         property.addAgreement(agreement);
          tenant.addAgreement(agreement);
-        property.setStatus(PropertyStatus.RENTED);
+        // only counts as rented once the rental has actually started
+        if (agreement.isActiveOn(LocalDate.now())) {
+            property.setStatus(PropertyStatus.RENTED);
+        }
         return agreement;
     }
 
@@ -301,7 +401,7 @@ public class RealEstateCompany {
     public void terminateAgreement(RentalAgreement agreement, LocalDate terminationDate) {
         agreement.terminate(terminationDate);
         Property property = agreement.getProperty();
-      if (property.getActiveAgreement(LocalDate.now()) == null) {
+      if (property.getActiveAgreement(LocalDate.now()) == null && !property.isSold()) {
           property.setStatus(PropertyStatus.AVAILABLE);
         }}
 
@@ -321,12 +421,17 @@ public class RealEstateCompany {
 
     // sale stuff
 
-    // cant sell it while someone is renting it
+    // cant sell it if its already sold or someone is renting it (now or later)
     public boolean isAvailableForSale(Property property) {
-      return property.getActiveAgreement(LocalDate.now()) == null;}
+      return !property.isSold() && !property.hasCurrentOrFutureRental(LocalDate.now());}
 
     // [0] = commission for the company, [1] = what the seller gets
     private float[] calculateSaleAmounts(float agreedSalePrice, float commissionPercentage) {
+        if (agreedSalePrice <= 0) {
+            throw new IllegalArgumentException("Sale price has to be more than 0.");
+        }
+        if (commissionPercentage < 0 || commissionPercentage > 100) {
+            throw new IllegalArgumentException("Commission has to be between 0 and 100%.");}
         float commission = agreedSalePrice * commissionPercentage / 100;
        return new float[] {commission, agreedSalePrice - commission};
     }
@@ -336,14 +441,61 @@ public class RealEstateCompany {
         return calculateSaleAmounts(agreedSalePrice, commissionPercentage);
     }
 
-    // check isAvailableForSale first. seller is whoever owns it right now
-    public SaleAgreement addSaleAgreement(Property property, PropertyOwner buyer, LocalDate saleDate, float agreedSalePrice, float commissionPercentage, String deedTransferNumber) {
-        PropertyOwner seller = property.getCurrentOwner();
+    // checks everything first so a rejected sale changes nothing. after the sale the property is SOLD
+    public SaleAgreement addSaleAgreement(Property property, PropertyOwner seller, PropertyOwner buyer, LocalDate saleDate, float agreedSalePrice, float commissionPercentage, String deedTransferNumber) {
+        if (property == null || !properties.contains(property)) {
+            throw new IllegalArgumentException("That property isnt registered.");
+        }
+        if (property.isSold()) {
+            throw new IllegalArgumentException("This property has already been sold.");
+        }
+        if (property.hasCurrentOrFutureRental(LocalDate.now())) {
+            throw new IllegalArgumentException("This property is rented, so it cant be sold.");
+        }
+        if (seller == null || seller != property.getCurrentOwner()) {
+            throw new IllegalArgumentException("The seller isnt the owner of this property.");
+        }
+        if (buyer == null || !people.contains(buyer)) {
+            throw new IllegalArgumentException("The buyer isnt a registered owner.");
+        }
+        if (buyer == seller) {
+            throw new IllegalArgumentException("The buyer is already the owner.");
+        }
+        if (saleDate == null) {
+            throw new IllegalArgumentException("Sale date is needed.");
+        }
+        if (deedTransferNumber == null || deedTransferNumber.isBlank()) {
+            throw new IllegalArgumentException("Deed transfer number cant be empty.");
+        }
+        calculateSaleAmounts(agreedSalePrice, commissionPercentage);   // throws if price or commission is wrong
         String agreementCode = "AG" + (agreements.size() + 1);
         SaleAgreement sale = new SaleAgreement(agreementCode, property, seller, buyer, saleDate, agreedSalePrice, commissionPercentage, deedTransferNumber);
       agreements.add(sale);
         changeOwner(property, buyer, saleDate);
+        property.setStatus(PropertyStatus.SOLD);
         return sale;}
+
+    // FR-06: rentals that overlap the period + sales that happened in it
+    public List<Agreement> getAgreementsBetween(LocalDate startDate, LocalDate endDate) {
+        if (startDate == null || endDate == null) {
+            throw new IllegalArgumentException("Start and end date are needed.");
+        }
+        if (startDate.isAfter(endDate)) {
+            throw new IllegalArgumentException("Start date cant be after the end date.");
+        }
+        List<Agreement> results = new ArrayList<>();
+        for (Agreement agreement : agreements) {
+            if (agreement instanceof RentalAgreement && ((RentalAgreement) agreement).overlaps(startDate, endDate)) {
+                results.add(agreement);
+            } else if (agreement instanceof SaleAgreement) {
+                LocalDate saleDate = ((SaleAgreement) agreement).getSaleDate();
+                if (!saleDate.isBefore(startDate) && !saleDate.isAfter(endDate)) {
+                    results.add(agreement);
+                }
+            }
+        }
+        return results;
+    }
 
     public void changeOwner(Property property, PropertyOwner newOwner, LocalDate transferDate) {
          property.transferOwnership(newOwner, transferDate);
