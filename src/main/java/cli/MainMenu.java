@@ -3,7 +3,9 @@ package cli;
 import java.util.Scanner;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.Date;
+import java.time.LocalDate;
 import model.RealEstateCompany;
+import model.Agreement;
 import model.Apartment;
 import model.Buidling;
 import model.CityZone;
@@ -13,6 +15,7 @@ import model.Ownership;
 import model.Person;
 import model.PersonRole;
 import model.PhoneType;
+import model.Property;
 import model.PropertyOwner;
 import model.PropertyStatistics;
 import model.PropertyStatus;
@@ -27,7 +30,7 @@ public class MainMenu {
 
     public static void main(String[] args) {
         InputHelper inputHelper = new InputHelper();
-        RealEstateCompany company = new RealEstateCompany("Example Company", "123 Main Street", "Victoria", "123-456-7890");
+        RealEstateCompany company = new RealEstateCompany("Example Company", "123 Main Street", "Victoria", "1234567890");
         initializeCompany(company);
 
         int option;
@@ -67,7 +70,7 @@ public class MainMenu {
                     break;
 
                 case 8:
-                    modifyClientInputForm(inputHelper, company);
+                    modifyOrDeleteClientInputForm(inputHelper, company);
                     break;
 
                 case 9:
@@ -439,6 +442,87 @@ public class MainMenu {
 
     private static void sellPropertyInputForm(InputHelper input, RealEstateCompany company) {
         System.out.println("\n--- Sell property ---");
+
+        String propertyCode = input.readNonBlank("Enter property code: ");
+
+        Property property = company.findProperty(propertyCode);
+
+        if (property == null) {
+            System.out.println("Property code not found.");
+            return;
+        }
+
+        System.out.println("\n--- Property Information ---");
+        System.out.println("Property Code: " + property.getPropertyCode());
+        System.out.println("Listed Sale Price: " + property.getSalePrice());
+
+        IdentificationType idType = input.readEnum("Enter buyer's ID type: ", IdentificationType.class);
+        String idNumber = input.readNonBlank("Enter buyer's ID number: ");
+
+        PropertyOwner buyer = company.findOwner(idType, idNumber);
+
+        if (buyer == null) {
+            System.out.println("Buyer not found. Please register the buyer as a property owner first.");
+
+            registerPropertyInputForm(input, company);
+            buyer = company.findOwner(idType, idNumber);
+
+            if (buyer == null) {
+                System.out.println("Property sale cancelled");
+                return;
+            }
+        }
+
+        System.out.println("\n--- Buyer Information ---");
+        System.out.println("Name: " + buyer.getFullName());
+
+        System.out.println("\n--- Sale Information ---");
+
+        Date saleDate = input.readDate("Enter sale date (YYYY-MM-DD): ");
+        double agreedSalePrice = input.readDouble("Enter agreed sale price: ", 1, 1000000000);
+        double commissionPercentage = input.readDouble("Enter commission percentage: ", 0, 100);
+        String deedTransferNumber = input.readNonBlank("Enter deed transfer number: ");
+
+        if (agreedSalePrice <= 0) {
+            System.out.println("Property Sale Cancelled: Sale price must be greater than zero");
+            return;
+        }
+
+        if (commissionPercentage < 0 || commissionPercentage > 100) {
+            System.out.println("Property Sale Cancelled: Invalid commission percentage");
+            return;
+        }
+
+        double commission = agreedSalePrice * commissionPercentage / 100;
+        double sellerNet = agreedSalePrice - commission;
+
+        System.out.println("\n--- Property Sale Summary ---");
+        
+        System.out.println("Property Code: " + property.getPropertyCode());
+        System.out.println("Buyer: " + buyer.getFullName());
+        System.out.println("Sale Date: " + saleDate);
+        System.out.println("Agreed Sale Price: " + agreedSalePrice);
+        System.out.println("Commission Percentage: " + commissionPercentage + "%");
+        System.out.println("Commission: " + commision);
+        System.out.println("Seller Net Proceeds: " + sellerNet);
+        System.out.println("Deed Transfer Number: " + deedTransferNumber);
+
+        System.out.println("\nConfirm Property Sale: ");
+        System.out.println("1. Confirm");
+        System.out.println("0. Cancel");
+
+        int option = input.readInt("Select an option: ", 0, 1);
+
+        if (option == 1) {
+            System.out.println("Property sale cancelled.");
+            return;
+        }
+
+        SaleAgreement sale = company.addSaleAgreement(property, buyer, saleDate, agreedSalePrice, commissionPercentage, deedTransferNumber);
+
+        System.out.println("\n--- Sale Completed ---");
+        System.out.println("Sale Code: " + sale.getSaleCode());
+        System.out.println("New Owner: " + buyer.getFullName());
     }
 
 
@@ -446,6 +530,7 @@ public class MainMenu {
 
     private static void searchPropertiesInputForm(InputHelper input, RealEstateCompany company) {
         System.out.println("\n--- Search properties ---");
+
     }
 
 
@@ -453,6 +538,47 @@ public class MainMenu {
 
     private static void reportRentalsInputForm(InputHelper input, RealEstateCompany company) {
         System.out.println("\n--- Report rentals ---");
+
+        Date startDate = input.readDate("Enter start date (YYYY-MM-DD: ");
+        Date endDate = input.readDate("Enter end date (YYYY-MM-DD: ");
+
+        if (endDate.before(startDate)) {
+            System.out.println("Report Failed: End date must be after start date.");
+            return;
+        }
+
+        List<Agreement> agreements = company.getAgreements();
+
+        boolean rentalFound = false;
+        RentalAgreement rentalAgreement;
+
+        System.out.println("\n--- Rentals Active From: ---");
+        System.out.println("Start Date: " + startDate);
+        System.out.println("End Date: " + endDate);
+
+        for (Agreement agreement : agreements) {
+            if (agreement instanceof RentalAgreement) {
+                rentalAgreement = (RentalAgreement) agreement;
+
+                if (rentalAgreement.overlaps(startDate, endDate)) {
+                    rentalFound = true;
+
+                    System.out.println("------------------------------");
+                    System.out.println("Agreement Code: " + rentalAgreemeent.getAgreementCode());
+                    System.out.println("Property Code: " + rentalAgreement.getProperty().getPropertyCode());
+                    System.out.println("Tenant: " + rentalAgreement.getTenant().getFullName());
+                    System.out.println("Start Date: " + rentalAgreement.getStartDate());
+                    System.out.println("End Date: " + rentalAgreement.getEndDate());
+                    System.out.println("Agreed Monthly Rent: " + rentalAgreement.getAgreedMonthlyRent());
+                }
+            }
+        }
+
+        if (!rentalFound) {
+            System.out.println("\n No rental agreements are active during this period.");
+        }
+
+        System.out.println("\n--- End of Report ---");
     }
 
 
@@ -465,8 +591,8 @@ public class MainMenu {
 
 
 
-    private static void modifyClientInputForm(InputHelper input, RealEstateCompany company) {
-        System.out.println("\n--- Modify client ---");
+    private static void modifyOrDeleteClientInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Modify Or Delete Client");
     }
 
 
@@ -818,6 +944,28 @@ public class MainMenu {
 
             SSystem.out.println("------------------------------");
         }
+    }
+
+    private static void initializeCompany(RealEstateCompany company) {
+        CityZone oakBay = company.addZone("Z01", "Oak Bay", 25.0f, 8.0f);
+        CityZone gordonHead = company.addZone("Z02", "Gordon Head", 18.0f, 8.0f);
+
+        Building oakBayBuilding = company.addBuilding("B01", "Oak Bay Building", "152 Fort Street", "Victoria", oakBay, 10, 20, 2020);
+
+        PropertyOwner johnSmith = company.addOwner(PASSPORT, "OWN01", "John", "Smith", "152 Fort Street", "2501234567", HOME, "johnsmith@gmail.com", "12345");
+        PropertyOwner sarahJohnson = company.addOwner(DRIVERS_LICENSE, "OWN02", "Sarah", "Johnson", "712 Gordon Head Road", "2509876543", MOBILE, "sarahjohnson@hotmail.com", "56789");
+
+        Tenant michaelBrown = company.addTenant(PROVINCIAL_ID_CARD, "TEN01", "Michael", "Brown", "567 Yates Street", "7781234567", OFFICE, "michaelbrown@yahoo.com");
+        Tenant emilyWilson = company.addTenant(DRIVERS_LICENSE, "TEN02", "Emily", "Wilson", "789 Johnson Street", "7789876543", FAMILY, "emilywilson@outlook.com");
+        Tenant davidTaylor = company.addTenant(PASSPORT, "TEN03", "David", "Taylor", "456 Pandora Street", "6041112222", OTHER, "davidtaylor@icloud.com");
+
+        Apartment oakBayApartment1 = company.addApartment(oakBayBuilding, "A01", "101", 1, 75.0f, 2, 1, 2200.0f, 450000.0f, johnSmith);
+        Apartment oakBayApartment2 = company.addApartment(oakBayBuilding, "A02", "201", 2, 95.0f, 3, 2, 2800.0f, 550000.0f, johnSmith);
+
+        House gordonHeadHouse = company.addHouse(gordonHead, "H01", "712 Gordon Head Road", "Victoria", 180.0f, 4, 3, 2, 3500.0f, 950000.0f, sarahJohnson);
+
+        RentalAgreement agreement1 = company.addRentalAgreement(oakBayApartment1, michaelBrown, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31), 2200.0f);
+        RentalAgreement agreement2 = company.addRentalAgreement(oakBayApartment2, emilyWilson, LocalDate.of(2026, 3, 1), LocalDate.of(2027, 2, 28), 3500.0f);
     }
 
 
