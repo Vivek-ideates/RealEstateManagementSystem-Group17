@@ -1,0 +1,868 @@
+package cli;
+
+import java.util.Scanner;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.Date;
+import model.RealEstateCompany;
+import model.Apartment;
+import model.Buidling;
+import model.CityZone;
+import model.House;
+import model.IdentificationType;
+import model.Ownership;
+import model.Person;
+import model.PersonRole;
+import model.PhoneType;
+import model.PropertyOwner;
+import model.PropertyStatistics;
+import model.PropertyStatus;
+import model.PropertyType;
+import model.RentalAgreement;
+import model.SalesAgreement;
+import model.Tenant;
+
+public class MainMenu {
+
+    private static Scanner input = new Scanner(System.in);
+
+    public static void main(String[] args) {
+        InputHelper inputHelper = new InputHelper();
+        RealEstateCompany company = new RealEstateCompany("Example Company", "123 Main Street", "Victoria", "123-456-7890");
+        initializeCompany(company);
+
+        int option;
+
+        do {
+            displayMenu();
+
+            option = readInteger("Select an option: ");
+
+            switch (option) {
+                case 1:
+                    registerPersonInputForm(inputHelper, company);
+                    break;
+
+                case 2:
+                    registerPropertyInputForm(inputHelper, company);
+                    break;
+
+                case 3:
+                    rentPropertyInputForm(inputHelper, company);
+                    break;
+
+                case 4:
+                    sellPropertyInputForm(inputHelper, company);
+                    break;
+                
+                case 5:
+                    searchPropertiesInputForm(inputHelper, company);
+                    break;
+                
+                case 6:
+                    reportRentalsInputForm(inputHelper, company);
+                    break;
+                
+                case 7:
+                    estimateRentOrManagementInputForm(inputHelper, company);
+                    break;
+
+                case 8:
+                    modifyClientInputForm(inputHelper, company);
+                    break;
+
+                case 9:
+                    modifyOrDeletePropertyInputForm(inputHelper, company);
+                    break;
+                
+                case 10:
+                    displayProperties(company);
+                    break;
+
+                case 11:
+                    displayClients(company);
+                    break;
+
+                case 12:
+                    displayAgreements(company);
+                    break;
+
+                case 0:
+                    System.out.println("Goodbye!");
+                    break;
+
+                default:
+                    System.out.println("====== Invalid option - Please try again ======");
+                    break;
+            }
+            System.out.println("Press Enter to continue...");
+            input.nextLine();
+
+        } while (option != 0);
+        input.close();
+    }
+
+
+
+
+    private static void displayMenu() {
+        clearScreen();
+        System.out.println("\n=== REAL ESTATE COMPANY ===");
+        System.out.println("1. Register property owner or tenant");
+        System.out.println("2. Register house or apartment");
+        System.out.println("3. Rent property to tenant");
+        System.out.println("4. Sell property");
+        System.out.println("5. Search properties using filters");
+        System.out.println("6. Report rentals during a range of dates");
+        System.out.println("7. Estimate rent and management amounts for a property");
+        System.out.println("8. Modify or delete a client");
+        System.out.println("9. Modify or delete a property");
+        System.out.println("10. Display properties");
+        System.out.println("11. Display clients");
+        System.out.println("12. Display agreements");
+        System.out.println("0. Exit");
+    }
+
+
+
+
+    private static void registerPersonInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Register person ---");
+
+        Identification idType = input.readEnum("ID Type: ", IdentificationType.class);
+        String firstName = input.readNonBlank("First Name: ");
+        String lastName = input.readNonBlank("Last Name: ");
+        String idNumber = input.readNonBlank("ID Number: ");
+        String mailingAddress = input.readNonBlank("Mailing Address: ");
+        PhoneType phoneType = input.readEnum("Phone Type: ", PhoneType.class);
+        String phoneNumber = input.readNonBlank("Phone Number: ");
+        String email = input.readNonBlank("Email: ");
+
+        if (!company.isPersonIDUnique(idType, idNumber)) {
+            System.out.println("Could not register person: ID number already exists");
+            return;
+        }
+
+        PersonRole personRole = input.readEnum("Owner or Tenant: ", PersonRole.class);
+
+        try {
+
+            switch (personRole) {
+
+                case OWNER:
+                    String bankAccount = input.readNonBlank("Bank Account: ");
+                    company.addOwner(idType, idNumber, firstName, lastName, mailingAddress, phoneNumber, phoneType, email, bankAccount);
+                    System.out.println("=====> Owner registered successfully.");
+                    break;
+
+                case TENANT:
+                    company.addTenant(idType, idNumber, firstName, lastName, mailingAddress, phoneNumber, phoneType, email);
+                    System.out.println("=====> Tenant registered successfully.");
+                    break;
+            } 
+        } catch (IllegalArgumentException e) {
+            System.out.println("Could not register person: " + e.getMessage());
+        }
+
+    }
+
+
+
+
+    private static void registerPropertyInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Register person ---");
+
+        PropertyType propertyType = input.readEnum("Apartment or House: ", PropertyType.class);
+
+        switch (propertyType) {
+
+            case APARTMENT:
+                registerApartmentInputForm(input, company);
+                break;
+            
+            case HOUSE:
+                registerHouseInputForm(input, company);
+                break;
+        }
+    }
+
+
+
+
+    private static void registerApartmentInputForm(InputHelper input, RealEstateCompany company) {
+        String buildingName = input.readNonBlank("Building name: ");
+
+        List<Building> buildings = company.searchBuildings(buildingName);
+
+        if (buidlings.isEmpty()) {
+            System.out.println("No building with that name was found.");
+            return;
+        }
+
+        Building building = selectBuilding(input, buildings);
+
+        if (!building.hasRoomForApartment()) {
+            System.out.println("This building is full.");
+            return;
+        }
+
+        String propertyCode = input.readNonBlank("Property code: ");
+        String unitNumber = input.readNonBlank("Unit number: ");
+        double area = input.readDouble("Area (m2): ", 1.0, 10000.0);
+
+        PropertyOwner owner = selectOwner(input, company);
+
+        if (owner == null) {
+            System.out.println("Registration Failed: No property owner selected.");
+            return;
+        }
+
+        if (!company.isPropertyCodeUnique(propertyCode)) {
+            System.out.println("Registration Failed: Property code already exists.");
+            return;
+        }
+
+        if (!building.isUnitNumberFree(unitNumber)) {
+            System.out.println("Registration Failed: Unit Number already exists.");
+            return;
+        }
+
+        Apartment apartment = company.addApartment(propertyCode, unitNumber, area, building);
+        building.addApartment(apartment);
+        owner.addProperty(apartment);
+        double suggestedRent = company.getSuggestedRent(apartment);
+
+        System.out.println("=====> Apartment registered successfully.");
+        System.out.println("Suggested rent: $" + suggestedRent);
+    }
+
+
+
+
+    private static void registerHouseInputForm(InputHelper input, RealEstateCompany company) {
+        String propertyCode = input.readNonBlank("Property code: ");
+        double area = input.readDouble("Area (m2): ", 1.0, 10000.0);
+        String zoneCode = input.readNonBlank("Zone code: ");
+
+        PropertyOwner owner = selectOwner(input, company)
+;       
+        if (owner == null) {
+            System.out.println("Registration Failed: No property owner selected.");
+            return;
+        }
+
+        if (!company.isPropertyCodeUnique(propertyCode)) {
+            System.out.println("Registration Failed: Property code already exists.");
+            return;
+        }
+
+        CityZone zone = company.findZone(zoneCode);
+
+        if (zone == null) {
+            System.out.println("Registration Failed: Invalid zone code");
+            return;
+        }
+
+        House house = company.addHouse(propertyCode, area, zone);
+
+        owner.addProperty(house);
+
+        System.out.println("=====> House registered successfully.");
+    }
+
+
+
+
+    private static PropertyOwner selectOwner(InputHelper input, RealEstateCompany company) {
+        String lastName = input.readNonBlank("Owner's last name: ");
+
+        List<PropertyOwner> owners = company.searchOwners(lastName);
+
+        if (owners.isEmpty()) {
+            System.out.println("No owner was found with that last name.");
+            return null;
+        }
+
+        PropertyOwner owner;
+
+        System.out.println("\n--- Owners ---");
+
+        for (int i = 0; i < owners.size(); i++) {
+            owner = owners.get(i);
+            System.out.println((i + 1) + ". " + owner.getFirstName() + " " + owner.getLastName());
+        }
+
+        int selection = input.readInteger("Select owner: ", 1, owners.size());
+
+        return owners.get(selection - 1);
+    }
+
+
+
+
+    private static Building selectBuilding(InputHelper input, List<Building> buildings) {
+        System.out.println("\n--- Buildings ---");
+
+        for (int i = 0; i < buildings.size(); i++) {
+            System.out.println((i + 1) + ". " + buildings.get(i).getName());
+        }
+
+        int selection = input.readInteger(input, 1, buildings.size());
+
+        return buildings.get(selection - 1);
+    }
+
+
+
+
+    private static void registerRentalAgreementInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Rent Property ---");
+  
+        String propertyCode = input.readNonBlank("Enter property code: ");
+
+        Property property = company.findProperty(propertyCode);
+
+        if (property == null) {
+            System.out.println("Property not found");
+            return;
+        }
+
+        System.out.println("\n--- Property Information ---");
+
+        PropertyOwner owner = company.getCurrentOwner(property);
+        double suggestedRent = company.getSuggestedRent(property);
+        List<RentalAgreement> agreements = company.getAgreementsOf(property);
+
+        System.out.println("Property Code: " + property.getPropertyCode());
+        System.out.println("Current Owner: " + owner.getFirstName() + " " + owner.getLastName());
+        System.out.println("Listed Monthly Rent: " + property.getListedMonthlyRent());
+        System.out.println("Suggested Monthly Rent: " + suggestedRent);
+
+        System.out.println("\nExisting Rental Agreements:");
+
+        if (agreements.isEmpty()) {
+            System.out.println("No existing rental agreements.");
+        } else {
+            for (RentalAgreement agreement : agreements) {
+                System.out.println(agreement);
+            }
+        }
+
+        System.out.println("\n--- Find Tenant ---");
+
+        String lastName = input.readNonBlank(
+            "Enter tenant's last name: "
+        );
+
+        List<Tenant> tenants = company.searchTenants(lastName);
+
+        if (tenants.isEmpty()) {
+            System.out.println("No matching tenants found.");
+            return;
+        }
+
+        System.out.println("\nMatching Tenants:");
+
+        for (int i = 0; i < tenants.size(); i++) {
+            Tenant tenant = tenants.get(i);
+
+            System.out.println((i + 1) + ". " + tenant.getFirstName() + " " + tenant.getLastName() + " | ID: " + tenant.getId());
+        }   
+
+        int tenantOption;
+
+        do {
+            tenantOption = input.readInteger("Select a tenant (1-" + tenants.size() + "): ");
+
+            if (tenantOption < 1 || tenantOption > tenants.size()) {
+                System.out.println("Invalid selection. Try again.");
+            }
+
+        } while (tenantOption < 1 || tenantOption > tenants.size());
+
+        Tenant tenant = tenants.get(tenantOption - 1);
+
+        System.out.println("\n--- Rental Agreement Details ---");
+
+        Date startDate = input.readDate("Enter start date (YYYY-MM-DD): ");
+
+        Date endDate = input.readDate("Enter end date (YYYY-MM-DD): ");
+
+        double agreedMonthlyRent = input.readDouble("Enter agreed monthly rent: ");
+
+        if (!isValidRentalPeriod(startDate, endDate)) {
+            System.out.println("Invalid dates. The end date must be after the start date.");
+            return;
+        }
+
+        boolean isFree = company.isPropertyFree(property, startDate, endDate);
+
+        if (!isFree) {
+            System.out.println("Property is unavailable during the selected period.");
+            System.out.println("An overlapping rental agreement already exists.");
+            return;
+        }
+
+        double managementAmount = company.calculateManagementAmount(property, agreedMonthlyRent);
+
+        System.out.println("\n--- Rental Agreement Summary ---");
+
+        System.out.println("Property Code: " + property.getPropertyCode());
+        System.out.println("Tenant: " + tenant.getFirstName() + " " + tenant.getLastName());
+        System.out.println("Owner: " + owner.getFirstName() + " " + owner.getLastName());
+        System.out.println("Start Date: " + startDate);
+        System.out.println("End Date: " + endDate);
+        System.out.println("Agreed Monthly Rent: " + agreedMonthlyRent);
+        System.out.println("Management Amount: " + managementAmount);
+
+        System.out.println("\n1. Confirm");
+        System.out.println("0. Cancel");
+
+        int confirmation = input.readInteger("Confirm rental agreement registration: ");
+
+        if (confirmation != 1) {
+            System.out.println("Rental agreement registration cancelled.");
+            return;
+        }
+
+        RentalAgreement agreement = company.addRentalAgreement(property, tenant, startDate, endDate, agreedMonthlyRent);
+
+        if (!startDate.after(new Date())) {
+            property.setStatus(PropertyStatus.RENTED);
+        }
+
+        System.out.println("\nRental agreement registered successfully!");
+        System.out.println("Agreement Code: " + agreement.getAgreementCode());
+    }
+
+
+
+
+    private static void sellPropertyInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Sell property ---");
+    }
+
+
+
+
+    private static void searchPropertiesInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Search properties ---");
+    }
+
+
+
+
+    private static void reportRentalsInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Report rentals ---");
+    }
+
+
+
+
+    private static void estimateRentOrManagementInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Estimation ---");
+    }
+
+
+
+
+    private static void modifyClientInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Modify client ---");
+    }
+
+
+
+
+    private static void modifyOrDeletePropertyInputForm(InputHelper input, RealEstateCompany company) {
+        System.out.println("\n--- Modify or delete property ---");
+
+        String propertyCode = input.readNonBlank("Property Code: ");
+        Property property = company.findProperty(propertyCode);
+
+        if (property == null) {
+            System.out.println("Modification Failed: Property not found");
+            return;
+        }
+
+        System.out.println("\n--- Current Property Information ---");
+
+        System.out.println("Property Code: " + property.getPropertyCode());
+        System.out.println("Area: " + property.getArea() + " m2");
+        System.out.println("Bedrooms: " + property.getBedrooms());
+        System.out.println("Bathrooms: " + property.getBathrooms());
+        System.out.println("Listed Monthly Rent: " + property.getListedMonthlyRent());
+        System.out.println("Sale Price: " + property.getSalePrice());
+        System.out.println("Status: " + String.valueOf(property.getStatus()));
+        System.out.println("Owner Since: " + property.getOwnerSinceDate());
+
+        if (property instanceof Apartment) {
+            Apartment apartment = (Apartment) property;
+
+            System.out.println("Type: Apartment");
+            System.out.println("Unit Number: " + apartment.getUnitNumber());
+            System.out.println("Floor: " + apartment.getFloor());
+        } else if (property instanceof House) {
+            House house = (House) property;
+
+            System.out.println("Type: House");
+            System.out.println("Street Address: " + house.getStreetAddress());
+            System.out.println("City: " + house.getCity());
+            System.out.println("Total Garages: " + get.TotalGarages());
+        }
+
+        System.out.println("\n--- Options ---");
+        System.out.println("1. Modify property");
+        System.out.println("2. Delete property");
+        System.out.println("0. Cancel");
+
+        int option = input.readInteger("Select an option: ", 0, 2);
+
+        switch (option) {
+
+            case 1:
+                modifyPropertyAttributes(input, property);
+                break;
+
+            case 2:
+                deletePropertyInputForm(input, company, property);
+                break;
+
+            case 0:
+                System.out.println("Operation cancelled.");
+                break;
+        }
+
+    }
+
+
+
+
+    private static void modifyPropertyAttributes(InputHelper input, Property property) {
+        System.out.println("\n--- Modify Property ---");
+        System.out.println("Property Code: " + property.getPropertyCode());
+
+        System.out.println("\nSelect an attribute to modify:");
+        System.out.println("1. Area");
+        System.out.println("2. Number of bathrooms");
+        System.out.println("3. Number of bedrooms");
+        System.out.println("4. Listed monthly rent");
+        System.out.println("5. Sale price");
+        System.out.println("6. Status");
+        System.out.println("7. Owner since date");
+
+        if (property instanceof Apartment) {
+            Apartment apartment = (Apartment) property;
+
+            System.out.println("8. Unit Number");
+            System.out.println("9. Floor");
+        } else if (property instanceof House) {
+            House house = (House) property;
+
+            System.out.println("8. Street Address");
+            System.out.println("9. City");
+            System.out.println("10. Total Garages");
+        }
+
+        System.out.println("0. Cancel");
+
+        int maxOption = property instanceof House ? 10 :
+                    property instanceof Apartment ? 9 : 7;
+
+        int option = input.readInteger("Select an option: ", 0, maxOption);
+
+        switch (option) {
+            case 1:
+                property.setArea(input.readDouble("Enter new area: "));
+                break;
+
+            case 2:
+                property.setNumberOfBathrooms(
+                    input.readInteger("Enter number of bathrooms: ")
+                );
+                break;
+
+            case 3:
+                property.setNumberOfBedrooms(
+                    input.readInteger("Enter number of bedrooms: ")
+                );
+                break;
+
+            case 4:
+                property.setListedMonthlyRent(
+                    input.readDouble("Enter new listed monthly rent: ")
+                );
+                break;
+
+            case 5:
+                property.setSalePrice(
+                    input.readDouble("Enter new sale price: ")
+                );
+                break;
+
+            case 6:
+                property.setStatus(
+                    input.readEnum("Enter new status: ", PropertyStatus.class)
+                );
+                break;
+
+            case 7:
+                property.setOwnerSinceDate(
+                    input.readDate("Enter owner since date (YYYY-MM-DD): ")
+                );
+                break;
+
+            case 8:
+                if (property instanceof Apartment) {
+                    Apartment apartment = (Apartment) property;
+
+                    apartment.setUnitNumber(
+                        input.readNonBlank("Enter new unit number: ")
+                    );
+
+                } else if (property instanceof House) {
+                    House house = (House) property;
+
+                    house.setStreetAddress(
+                        input.readNonBlank("Enter new street address: ")
+                    );
+                }
+                break;
+
+            case 9:
+                if (property instanceof Apartment) {
+                    Apartment apartment = (Apartment) property;
+
+                    apartment.setFloor(
+                        input.readInteger("Enter new floor: ")
+                    );
+
+                } else if (property instanceof House) {
+                    House house = (House) property;
+
+                    house.setCity(
+                        input.readNonBlank("Enter new city: ")
+                    );
+                }
+                break;
+
+            case 10:
+                if (property instanceof House) {
+                    House house = (House) property;
+
+                    house.setTotalGarages(
+                        input.readInteger("Enter new total garages: ")
+                    );
+                }
+                break;
+
+            case 0:
+                System.out.println("Modification cancelled.");
+                return;
+        }
+
+        System.out.println("\nProperty updated successfully!");
+    }
+
+
+
+
+    private static void deletePropertyInputForm(InputHelper input, RealEstateCompany company, Property property) {
+        System.out.println("\n--- Delete Property ---");
+
+        System.out.println("Are you sure you want to delete this property?");
+        System.out.println("1: Yes");
+        System.out.println("2: No");
+        int option = readInteger("Select an option: ");
+
+        while (true) {
+            switch (option) {
+                
+                case 1:
+                    try {
+                        company.removeProperty(property);
+                        System.out.println("Property deleted successfully.");
+                    } catch (IllegalArgumentException e) {
+                        System.out.println("Could not delete property: " + e.getMessage());
+                    }
+                    return;
+                
+                case 2:
+                    System.out.println("Operation cancelled. Property was not deleted.");
+                    return;
+
+                default:
+                    System.out.println("====== Invalid option - Please try again ======");
+                    break;
+            }
+        }
+    }
+
+
+
+
+    private static void displayProperties(RealEstateCompany company) {
+        System.out.println("\n--- Properties ---");
+
+        List<Property> properties = company.getProperties();
+
+        if (properties.isEmpty()) {
+            System.out.println("There are no registered properties.");
+            return;
+        }
+
+        int index = 1;
+
+        for (Property property : properties) {
+            System.out.println("\nProperty #" + index++);
+            System.out.println("------------------------------");
+            System.out.println("Property Code: " + property.getPropertyCode());
+            System.out.println("Area: " + property.getArea() + " m2");
+
+            if (property instanceof Apartment) {
+                Apartment apartment = (Apartment) property;
+
+                System.out.println("Property Type: Apartment");
+                System.out.println("Unit Number: " + apartment.getUnitNumber());
+            } else if (property instanceof House) {
+                House house = (House) property;
+
+                System.out.println("Property Type: House");
+                System.out.println("Zone: " + house.getZone().getZoneCode());
+            }
+
+            System.out.println("------------------------------");
+        }
+    }
+
+
+
+
+    private static void displayClients(RealEstateCompany company) {
+        System.out.println("\n--- Clients ---");
+
+        List<Person> clients = company.getPeople();
+        
+        if (clients.isEmpty()) {
+            System.out.println("No clients are registered.");
+            return;
+        }
+
+        int index = 1;
+
+        for (Person person : clients) {
+            System.out.println("\nClient #" + index++);
+            System.out.println("------------------------------");
+            if (person instanceof Tenant) {
+                System.out.println("Person Type: Tenant");
+            } else if (person instanceof PropertyOwner) {
+                System.out.println("Person Type: Owner");
+            }
+
+            displayPerson(person);
+
+            if (person instanceof PropertyOwner) {
+                PropertyOwner owner = (PropertyOwner) person;
+                System.out.println("Bank Account: " + owner.getBankAccount());
+            }
+
+            System.out.println("------------------------------");
+        }
+    }
+
+
+
+
+    private static void displayPerson(Person person) {
+        System.out.println("ID Type: " + person.getIdType());
+        System.out.println("ID Number: " + person.getIdNumber());
+        System.out.println("First Name: " + person.getFirstName());
+        System.out.println("Last Name: " + person.getLastName());
+        System.out.println("Address: " + person.getMailingAddress());
+        System.out.println("Phone: " + person.getPhone());
+        System.out.println("Email: " + person.getEmail());
+    }
+
+
+
+
+    private static void displayAgreements(RealEstateCompany company) {
+        System.out.println("\n--- Agreements ---");
+
+        List <Agreements> agreements = company.getAgreements();
+
+        if (agreements.isEmpty()) {
+            System.out.println("No agreements are registered.");
+            return;
+        }
+
+        int index = 1;
+
+        for (Agreement agreement : agreement) {
+            System.out.println("------------------------------");
+
+            System.out.println("Agreement Code: " + agreement.getAgreementCode());
+            
+            if (agreement instanceof RentalAgreement) {
+                RentalAgreement rentalAgreement = (RentalAgreement) agreement;
+                System.out.println("Agreement Type: Rental Agreement");
+                System.out.println("Start Date: " + rentalAgreement.getStartDate());
+                System.out.println("End Date: " + rentalAgreement.getEndDate());
+                System.out.println("Agreed Monthly Rent: " + rentalAgreement.getAgreedMonthlyRent());
+            } else if (agreement instanceof SalesAgreement) {
+                SalesAgreement salesAgreement = (SalesAgreement) agreement;
+                System.out.println("Agreement Type: Sales Agreement");
+                System.out.println("Sale Date: " + salesAgreement.getSaleDate());
+                System.out.println("Agreed Sale Price: " + salesAgreement.getAgreedSalePrice());
+                System.out.println("Commision Percentage: " + salesAgreement.getCommissionPercentage());
+                System.out.println("Deed Transfer Number " + salesAgreement.getDeedTransferNumber());
+            }
+
+            SSystem.out.println("------------------------------");
+        }
+    }
+
+
+
+
+    private static int readInteger(String message) {
+        while (true) {
+            try {
+                System.out.print(message);
+                return Integer.parseInt(input.nextLine());
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid integer.");
+            }
+        }
+    }
+
+
+
+
+    private static double readDouble() {
+        while (true) {
+            try {
+                return Double.parseDouble(input.nextLine());
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a valid number.");
+            }
+        }
+    }
+
+
+
+
+    public static void clearScreen() {
+    try {
+        String os = System.getProperty("os.name").toLowerCase();
+        if (os.contains("win")) {
+            new ProcessBuilder("cmd", "/c", "cls").inheritIO().start().waitFor();
+        } else {
+            new ProcessBuilder("clear").inheritIO().start().waitFor();
+        }
+    } catch (Exception e) {
+        // Fallback if commands are restricted
+        for (int i = 0; i < 50; i++) {
+            System.out.println();
+        }
+    }
+}
+}
